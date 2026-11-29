@@ -230,26 +230,18 @@ describe 'ha_adguard single node installation' do
     end
 
     describe 'custom ports' do
-      # PENDING: AdGuardHome rewrites config file on first startup, reverting custom
-      # ports to defaults (3000/53). This is a known AdGuardHome behavior, not a module bug.
-      # See CLAUDE.md "Known Limitations" section for details and workarounds.
-      # These tests are pending until a more sophisticated config management strategy is implemented.
-      it 'Web interface is listening on custom port 8080', pending: 'AdGuardHome reverts custom ports to defaults on first startup' do
+      it 'Web interface is listening on custom port 8080' do
         wait_for_port(default, 8080, 90)
       end
 
-      it 'DNS service is listening on custom port 5353', pending: 'AdGuardHome reverts custom ports to defaults on first startup' do
+      it 'DNS service is listening on custom port 5353' do
         wait_for_port(default, 5353, 90)
       end
     end
 
     describe 'configuration reflects custom settings' do
-      # PENDING: See custom ports comment above
-      it 'config contains custom bind_port', pending: 'AdGuardHome reverts custom ports to defaults on first startup' do
-        # AdGuardHome rewrites config, check for http.address format
-        result = on(default, 'grep -E "address:\\s+(0\\.0\\.0\\.0:)?8080" /etc/adguardhome/AdGuardHome.yaml', acceptable_exit_codes: [0, 1])
-        # If new format not found, check legacy format
-        on(default, 'grep -E "bind_port:\\s*8080" /etc/adguardhome/AdGuardHome.yaml') if result.exit_code != 0
+      it 'config contains custom bind_port' do
+        on(default, 'grep -E "address:\\s+(0\\.0\\.0\\.0:)?8080" /etc/adguardhome/AdGuardHome.yaml')
       end
 
       it 'config contains custom DNS port' do

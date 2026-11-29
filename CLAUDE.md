@@ -245,30 +245,23 @@ AdGuardHome **completely rewrites** its configuration file on first startup, exp
 - Puppet creates the initial config but **does not overwrite** AdGuardHome's changes
 - On subsequent runs, Puppet sees the file exists and leaves it alone
 
-**Impact on Custom Ports**:
-- ⚠️ **Initial custom port configuration may not persist**
-- If you specify `bind_port => 8080` or `dns_port => 5353`, AdGuardHome may revert to defaults (3000/53) on first startup
-- This is an AdGuardHome behavior, not a module bug
+**Custom ports**:
+- `bind_host`/`bind_port` are written as `http.address` (`<host>:<port>`, or `[<v6>]:<port>` for IPv6), the only key AdGuard Home reads for the web address at schema 23 and later. Custom web and DNS ports take effect on a fresh install.
+- An earlier version wrote top-level `bind_host`/`bind_port`, which AdGuard Home only migrates from files older than schema 23, so they were silently ignored and the UI fell back to `0.0.0.0:3000`. That was a module bug, not AdGuard Home rewriting the file.
 
-**Workarounds**:
-1. **Use default ports** (3000 for web, 53 for DNS) - works reliably
-2. **Configure via web UI** - After deployment, change ports in AdGuardHome's web interface
-3. **Use environment-specific Hiera** - Pre-configure AdGuardHome in lower environments, then deploy to production
+**The real limitation**: because of `replace => false`, changing `bind_host`, `bind_port`, `dns_port` or any other config parameter after the first run never reaches the existing `AdGuardHome.yaml`. Change it in the web UI, or remove the file so Puppet seeds a new one.
 
 **What works reliably**:
-- ✅ Default port deployments
-- ✅ HA cluster configuration (uses defaults internally)
+- ✅ Custom or default ports on a fresh install
+- ✅ HA cluster configuration
 - ✅ Idempotent Puppet runs after initial deployment
 - ✅ User/group management
 - ✅ Service management
 - ✅ Binary installation
 
-**What may not persist**:
-- ⚠️ Custom `bind_port` on first deployment
-- ⚠️ Custom `dns_port` on first deployment
+**What does not persist**:
+- ⚠️ Any parameter change made after `AdGuardHome.yaml` exists
 - ⚠️ Some advanced DNS settings that AdGuardHome overwrites
-
-**Testing note**: Acceptance tests for custom ports are marked as pending due to this limitation.
 
 ## Common Pitfalls
 
