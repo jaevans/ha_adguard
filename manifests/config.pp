@@ -27,10 +27,17 @@ class ha_adguard::config {
       mode   => '0750',
     }
 
-    # Build default configuration
+    # AdGuard Home reads the web address only from http.address at schema >= 23;
+    # top-level bind_host/bind_port are silently ignored. IPv6 hosts need brackets.
+    $http_host = $ha_adguard::bind_host ? {
+      Stdlib::IP::Address::V6 => "[${ha_adguard::bind_host}]",
+      default                 => $ha_adguard::bind_host,
+    }
+
     $default_config = {
-      'bind_host' => $ha_adguard::bind_host,
-      'bind_port' => $ha_adguard::bind_port,
+      'http'      => {
+        'address' => "${http_host}:${ha_adguard::bind_port}",
+      },
       'users'     => [],
       'auth_attempts' => 5,
       'block_auth_min' => 15,
@@ -210,10 +217,8 @@ class ha_adguard::config {
     # Deep merge user config with defaults
     $merged_config = deep_merge($default_config, $ha_adguard::adguard_config)
 
-    # Create configuration file
-    # Note: AdGuardHome rewrites this file on startup with expanded defaults.
-    # Using replace => false allows Puppet to create initial config but not
-    # overwrite AdGuardHome's runtime changes. This maintains idempotency.
+    # replace => false: AdGuard Home rewrites this file at runtime, so Puppet
+    # only seeds it. Parameter changes never reach an existing file.
     file { "${ha_adguard::config_dir}/AdGuardHome.yaml":
       ensure  => file,
       owner   => $ha_adguard::user,

@@ -52,8 +52,7 @@ describe 'ha_adguard::config' do
         it 'includes default DNS configuration' do
           content = catalogue.resource('file', '/etc/adguardhome/AdGuardHome.yaml')[:content]
           config = YAML.safe_load(content)
-          expect(config['bind_host']).to eq('0.0.0.0')
-          expect(config['bind_port']).to eq(3000)
+          expect(config.dig('http', 'address')).to eq('0.0.0.0:3000')
           expect(config['dns']['port']).to eq(53)
           expect(config['dns']['enable_dnssec']).to be(true)
         end
@@ -82,8 +81,7 @@ describe 'ha_adguard::config' do
         it do
           content = catalogue.resource('file', '/etc/adguardhome/AdGuardHome.yaml')[:content]
           config = YAML.safe_load(content)
-          expect(config['bind_host']).to eq('127.0.0.1')
-          expect(config['bind_port']).to eq(8080)
+          expect(config.dig('http', 'address')).to eq('127.0.0.1:8080')
           expect(config['dns']['port']).to eq(5353)
           expect(config['dns']['upstream_dns']).to eq(['9.9.9.9', '1.1.1.1'])
           expect(config['dns']['enable_dnssec']).to be(false)
@@ -113,20 +111,18 @@ describe 'ha_adguard::config' do
         end
       end
 
-      context 'with an IPv6 VIP' do
+      context 'with an IPv6 web host' do
         let(:pre_condition) do
           <<-PUPPET
           class { 'ha_adguard':
-            keepalived_enabled => true,
-            vip_address        => '192.168.255.10',
-            vip_address_v6     => 'fd00::53/64',
+            bind_host => '::1',
           }
           PUPPET
         end
 
-        it 'binds DNS on an IPv6 address' do
+        it 'brackets the IPv6 host in http.address' do
           config = YAML.safe_load(catalogue.resource('file', '/etc/adguardhome/AdGuardHome.yaml')[:content])
-          expect(config['dns']['bind_hosts']).to include(a_string_including(':'))
+          expect(config.dig('http', 'address')).to eq('[::1]:3000')
         end
       end
 
@@ -154,7 +150,7 @@ describe 'ha_adguard::config' do
           expect(config['querylog']['enabled']).to be(false)
           # Default values should still be present
           expect(config['dns']['port']).to eq(53)
-          expect(config['bind_port']).to eq(3000)
+          expect(config.dig('http', 'address')).to eq('0.0.0.0:3000')
         end
       end
 
