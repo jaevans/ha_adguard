@@ -1,6 +1,6 @@
 source 'https://rubygems.org'
 
-gem 'bigdecimal', '4.1.3'
+gem 'bigdecimal', '4.1.4'
 # jgrep (via facterdb) calls JSON.create_id=, which json 3 removed.
 gem 'json', '2.21.2'
 gem 'metadata-json-lint', '5.1.0'
